@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="./favicon_v1.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Time Chime</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script type="module" crossorigin>(function(){const e=document.createElement("link").relList;if(e&&e.supports&&e.supports("modulepreload"))return;for(const i of document.querySelectorAll('link[rel="modulepreload"]'))s(i);new MutationObserver(i=>{for(const a of i)if(a.type==="childList")for(const c of a.addedNodes)c.tagName==="LINK"&&c.rel==="modulepreload"&&s(c)}).observe(document,{childList:!0,subtree:!0});function n(i){const a={};return i.integrity&&(a.integrity=i.integrity),i.referrerPolicy&&(a.referrerPolicy=i.referrerPolicy),i.crossOrigin==="use-credentials"?a.credentials="include":i.crossOrigin==="anonymous"?a.credentials="omit":a.credentials="same-origin",a}function s(i){if(i.ep)return;i.ep=!0;const a=n(i);fetch(i.href,a)}})();class V{constructor(e){this.onTick=e,this.timerId=null}start(){this.checkTime(),this.timerId=setInterval(()=>this.checkTime(),1e3)}stop(){this.timerId&&(clearInterval(this.timerId),this.timerId=null)}checkTime(){const e=new Date,n=e.getMinutes(),s=e.getSeconds();if(n%15===0&&s===0){const i=this.getCurrentSlot(e);this.onTick(i)}}getCurrentSlot(e=new Date){const n=new Date(e);n.setHours(6,0,0,0);let s=e-n;s<0&&(s+=1440*60*1e3);const i=Math.floor(s/1e3/60);return Math.floor(i/15)}getTimeUntilNext(){const e=new Date,n=e.getMinutes(),s=e.getSeconds(),a=Math.ceil((n+1)/15)*15-n-(s>0?1:0),c=60-s;return{minutes:a===15?0:a,seconds:c===60?0:c}}}const G=65.406,N=50;function h(t){const e=t*N;return G*Math.pow(2,e/1200)}function g(t){const e=t*.5,n=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"],i=Math.floor(e/12)+2,a=Math.floor(e%12),c=e%1*100;let o=n[a]+i;return c>0&&(o+=` +${Math.round(c)}ct`),o}class k{constructor(){this.ctx=null,this.masterGain=null,this.volume=.5,this.isMuted=!1,this.currentType="sine"}async init(){this.ctx||(this.ctx=new(window.AudioContext||window.webkitAudioContext),this.masterGain=this.ctx.createGain(),this.masterGain.connect(this.ctx.destination),this.updateVolume()),this.ctx.state==="suspended"&&await this.ctx.resume()}setVolume(e){this.volume=e,this.updateVolume()}setMute(e){this.isMuted=e,this.updateVolume()}setType(e){this.currentType=e}updateVolume(){if(this.masterGain){const e=this.isMuted?0:this.volume;this.masterGain.gain.setTargetAtTime(e,this.ctx.currentTime,.1)}}playChime(e){if(!this.ctx)return;const n=this.ctx.currentTime,s=5;switch(this.currentType){case"sine":this.playSimpleOsc(e,"sine",n,s);break;case"triangle":this.playSimpleOsc(e,"triangle",n,s);break;case"electric-piano":this.playFM(e,n,s);break;case"sawtooth-filtered":this.playFiltered(e,"sawtooth",n,s);break;case"square-filtered":this.playFiltered(e,"square",n,s);break;default:this.playSimpleOsc(e,"sine",n,s)}}playSimpleOsc(e,n,s,i){const a=this.ctx.createOscillator(),c=this.ctx.createGain();a.type=n,a.frequency.value=e,a.connect(c),c.connect(this.masterGain),c.gain.setValueAtTime(0,s),c.gain.linearRampToValueAtTime(1,s+.1),c.gain.exponentialRampToValueAtTime(.001,s+i),a.start(s),a.stop(s+i)}playFiltered(e,n,s,i){const a=this.ctx.createOscillator(),c=this.ctx.createGain(),o=this.ctx.createBiquadFilter();a.type=n,a.frequency.value=e,o.type="lowpass",o.frequency.value=e*2,o.Q.value=1,a.connect(o),o.connect(c),c.connect(this.masterGain),c.gain.setValueAtTime(0,s),c.gain.linearRampToValueAtTime(.8,s+.05),c.gain.exponentialRampToValueAtTime(.001,s+i),a.start(s),a.stop(s+i)}playFM(e,n,s){const i=this.ctx.createOscillator(),a=this.ctx.createOscillator(),c=this.ctx.createGain(),o=this.ctx.createGain();i.frequency.value=e,a.frequency.value=e*2;const S=e*.5;c.gain.value=S,a.connect(c),c.connect(i.frequency),i.connect(o),o.connect(this.masterGain),o.gain.setValueAtTime(0,n),o.gain.linearRampToValueAtTime(1,n+.02),o.gain.exponentialRampToValueAtTime(.001,n+s),c.gain.setValueAtTime(S,n),c.gain.exponentialRampToValueAtTime(.01,n+s*.5),i.start(n),a.start(n),i.stop(n+s),a.stop(n+s)}}const l=new k;let d;const D=document.getElementById("start-overlay"),F=document.getElementById("start-btn"),R=document.getElementById("pitch-display"),P=document.getElementById("next-chime-display"),q=document.getElementById("chime-type"),C=document.getElementById("volume-slider"),H=document.getElementById("mute-btn"),T=document.getElementById("icon-vol-on"),E=document.getElementById("icon-vol-off"),p=document.getElementById("theme-select"),f=document.getElementById("mute-start"),y=document.getElementById("mute-end"),x=document.getElementById("toggle-legend-btn"),I=document.getElementById("legend-panel"),$=document.getElementById("legend-grid"),A=document.getElementById("repeat-chime");let u=!1,r={start:null,end:null},m=!1;function _(){try{d=new V(t=>{const e=h(t),n=g(t);b(n),M()||(l.playChime(e),m&&setTimeout(()=>{!u&&!M()&&l.playChime(e)},1e4))}),z(),setInterval(L,1e3),L(),J(),Q(),U(),K()}catch(t){console.error("Initialization error:",t),alert("An error occurred initializing the app: "+t.message)}}function z(){const t=d.getCurrentSlot(),e=g(t);b(e)}function b(t){R.textContent=t}function L(){const{minutes:t,seconds:e}=d.getTimeUntilNext(),n=t.toString().padStart(2,"0"),s=e.toString().padStart(2,"0");P.textContent=`Next chime in ${n}:${s}`}F.addEventListener("click",async()=>{await l.init(),d.start(),D.classList.add("hidden");const t=d.getCurrentSlot(),e=h(t);l.playChime(e)});q.addEventListener("change",t=>{l.setType(t.target.value),v()});C.addEventListener("input",t=>{l.setVolume(parseFloat(t.target.value)),u&&parseFloat(t.target.value)>0&&w()});C.addEventListener("change",()=>{v()});H.addEventListener("click",w);function w(){u=!u,l.setMute(u),u?(T.classList.add("hidden"),E.classList.remove("hidden")):(T.classList.remove("hidden"),E.classList.add("hidden"),v())}function v(){if(u)return;const t=d.getCurrentSlot(),e=h(t);l.playChime(e)}function J(){let t="system";try{t=localStorage.getItem("theme")||"system"}catch(e){console.warn("LocalStorage not available:",e)}p.value=t,O(t)}p.addEventListener("change",t=>{const e=t.target.value;try{localStorage.setItem("theme",e)}catch(n){console.warn("LocalStorage not available:",n)}O(e)});function Q(){try{const t=JSON.parse(localStorage.getItem("muteSchedule")||"{}");t.start&&(r.start=t.start,f.value=t.start),t.end&&(r.end=t.end,y.value=t.end)}catch(t){console.warn("LocalStorage error:",t)}}function B(){r.start=f.value,r.end=y.value;try{localStorage.setItem("muteSchedule",JSON.stringify(r))}catch(t){console.warn("LocalStorage error:",t)}}f.addEventListener("change",B);y.addEventListener("change",B);function M(){if(!r.start||!r.end)return!1;const t=new Date,e=t.getHours()*60+t.getMinutes(),[n,s]=r.start.split(":").map(Number),i=n*60+s,[a,c]=r.end.split(":").map(Number),o=a*60+c;return i<=o?e>=i&&e<=o:e>=i||e<=o}function U(){m=localStorage.getItem("repeatChime")==="true",A.checked=m}A.addEventListener("change",t=>{m=t.target.checked;try{localStorage.setItem("repeatChime",m)}catch(e){console.warn("LocalStorage error:",e)}});function K(){x.addEventListener("click",()=>{I.classList.toggle("hidden"),x.textContent=I.classList.contains("hidden")?"Show Pitch Legend":"Hide Pitch Legend"});const t=6;for(let e=0;e<24;e++){const n=(t+e)%24,s=e*4,i=g(s),a=new Date(0,0,0,n,0).toLocaleTimeString([],{hour:"numeric",hour12:!0}),c=document.createElement("div");c.className="legend-item",c.innerHTML=`
+      <span class="legend-time">${a}</span>
+      <span class="legend-note">${i}</span>
+    `,$.appendChild(c)}}function O(t){if(t==="system"){const e=window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",e?"dark":"light")}else document.documentElement.setAttribute("data-theme",t)}window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",t=>{p.value==="system"&&document.documentElement.setAttribute("data-theme",t.matches?"dark":"light")});_();</script>
+  <style rel="stylesheet" crossorigin>:root{--bg-color: #f8f9fa;--text-color: #212529;--accent-color: #6c5ce7;--accent-hover: #5b4bc4;--panel-bg: rgba(255, 255, 255, .8);--border-color: #dee2e6;--shadow: 0 4px 6px rgba(0, 0, 0, .05);--font-family: "Outfit", sans-serif}[data-theme=dark]{--bg-color: #121212;--text-color: #e0e0e0;--accent-color: #a29bfe;--accent-hover: #8e84f5;--panel-bg: rgba(30, 30, 30, .8);--border-color: #333;--shadow: 0 4px 6px rgba(0, 0, 0, .3)}*{box-sizing:border-box;margin:0;padding:0}body{font-family:var(--font-family);background-color:var(--bg-color);color:var(--text-color);transition:background-color .3s ease,color .3s ease;height:100vh;display:flex;justify-content:center;align-items:center;overflow:hidden}.background-flair{position:absolute;top:50%;left:50%;width:150vw;height:150vw;background:radial-gradient(circle,var(--accent-color) 0%,transparent 60%);opacity:.05;transform:translate(-50%,-50%);z-index:-1;animation:breathe 10s infinite ease-in-out}@keyframes breathe{0%,to{transform:translate(-50%,-50%) scale(1);opacity:.05}50%{transform:translate(-50%,-50%) scale(1.1);opacity:.08}}.app-container{width:100%;max-width:400px;padding:2rem;z-index:1}.clock-display{text-align:center;margin-bottom:3rem}.clock-label{font-size:.9rem;text-transform:uppercase;letter-spacing:2px;opacity:.7;margin-bottom:.5rem}.current-pitch{font-size:3rem;font-weight:700;color:var(--accent-color);margin-bottom:.5rem}.next-chime{font-size:.9rem;opacity:.6}.controls{background:var(--panel-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:1.5rem;border-radius:16px;border:1px solid var(--border-color);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:1.5rem}.control-group{display:flex;flex-direction:column;gap:.5rem}label{font-size:.8rem;font-weight:600;opacity:.8}select,button{padding:.75rem;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-color);color:var(--text-color);font-family:inherit;font-size:.9rem;cursor:pointer;transition:all .2s}select:focus,button:focus{outline:none;border-color:var(--accent-color)}.volume-control{display:flex;align-items:center;gap:1rem}input[type=range]{flex:1;accent-color:var(--accent-color)}.icon-btn{background:none;border:none;padding:.5rem;cursor:pointer;color:var(--text-color);display:flex;align-items:center;justify-content:center}.icon-btn svg{width:20px;height:20px;fill:currentColor}.checkbox-label{display:flex;align-items:center;gap:.5rem;cursor:pointer;font-weight:400}input[type=checkbox]{accent-color:var(--accent-color);width:16px;height:16px}.mute-schedule{display:flex;gap:1rem}.time-input-group{flex:1;display:flex;flex-direction:column;gap:.25rem}.time-input-group label{font-size:.7rem;font-weight:400}input[type=time]{padding:.5rem;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-color);color:var(--text-color);font-family:inherit;width:100%}.mute-hint{font-size:.75rem;opacity:.6;margin-top:.25rem}.legend-section{margin-top:2rem;text-align:center}.secondary-btn{background:transparent;border:1px solid var(--border-color);color:var(--text-color);padding:.5rem 1rem;border-radius:20px;font-size:.85rem;cursor:pointer;transition:all .2s}.secondary-btn:hover{background:var(--panel-bg);border-color:var(--accent-color)}.legend-panel{margin-top:1rem;background:var(--panel-bg);padding:1rem;border-radius:12px;border:1px solid var(--border-color);box-shadow:var(--shadow);text-align:left}.legend-panel h3{font-size:.9rem;margin-bottom:1rem;text-align:center;opacity:.8}.legend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:.5rem;max-height:300px;overflow-y:auto}.legend-item{display:flex;flex-direction:column;align-items:center;padding:.5rem;background:var(--bg-color);border-radius:8px;font-size:.8rem}.legend-time{opacity:.7;margin-bottom:.2rem}.legend-note{font-weight:700;color:var(--accent-color)}.overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg-color);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:100;transition:opacity .5s}.overlay.hidden{opacity:0;pointer-events:none}.start-btn{background:var(--accent-color);color:#fff;border:none;padding:1rem 2rem;font-size:1.2rem;font-weight:600;border-radius:50px;box-shadow:0 4px 15px #6c5ce74d}.start-btn:hover{background:var(--accent-hover);transform:translateY(-2px)}.hidden{display:none!important}</style>
+</head>
+
+<body>
+  <div class="background-flair"></div>
+
+  <div id="start-overlay" class="overlay">
+    <h1>Time Chime</h1>
+    <p style="margin: 1rem 0 2rem; opacity: 0.7;">Click to enable audio</p>
+    <button id="start-btn" class="start-btn">Start Clock</button>
+  </div>
+
+  <div class="app-container">
+    <div class="clock-display">
+      <div class="clock-label">Current Pitch</div>
+      <div id="pitch-display" class="current-pitch">--</div>
+      <div id="next-chime-display" class="next-chime">Next chime in --:--</div>
+    </div>
+
+    <div class="controls">
+      <div class="control-group">
+        <label for="chime-type">Chime Tone</label>
+        <select id="chime-type">
+          <option value="sine">Sine (Pure)</option>
+          <option value="triangle">Triangle (Soft)</option>
+          <option value="electric-piano">Electric Piano (Bell)</option>
+          <option value="sawtooth-filtered">Sawtooth (Sharp)</option>
+          <option value="square-filtered">Square (Hollow)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Volume</label>
+        <div class="volume-control">
+          <button id="mute-btn" class="icon-btn" aria-label="Mute">
+            <!-- Speaker Icon -->
+            <svg id="icon-vol-on" viewBox="0 0 24 24">
+              <path
+                d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
+            </svg>
+            <!-- Mute Icon (Hidden by default) -->
+            <svg id="icon-vol-off" class="hidden" viewBox="0 0 24 24">
+              <path
+                d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
+            </svg>
+          </button>
+          <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.5">
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="repeat-chime">
+          Repeat chime after 10s
+        </label>
+      </div>
+
+      <div class="control-group">
+        <label>Mute Schedule</label>
+        <div class="mute-schedule">
+          <div class="time-input-group">
+            <label for="mute-start">From</label>
+            <input type="time" id="mute-start">
+          </div>
+          <div class="time-input-group">
+            <label for="mute-end">To</label>
+            <input type="time" id="mute-end">
+          </div>
+        </div>
+        <div class="mute-hint">Sound will be muted between these times.</div>
+      </div>
+
+      <div class="control-group">
+        <label for="theme-select">Theme</label>
+        <select id="theme-select">
+          <option value="system">System Default</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="legend-section">
+      <button id="toggle-legend-btn" class="secondary-btn">Show Pitch Legend</button>
+      <div id="legend-panel" class="legend-panel hidden">
+        <h3>Pitch Legend (Full Hours)</h3>
+        <div id="legend-grid" class="legend-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+
+</html>
