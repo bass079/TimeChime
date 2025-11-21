@@ -18,30 +18,6 @@ The pitch starts at **C2** at 6:00 AM and increases by **50 cents** (a quarter t
   - Light, Dark, and System theme support.
   - Pitch Legend to see which note corresponds to each hour.
 
-## Usage
-
-### Running Locally (macOS)
-1. Navigate to the `dist` folder.
-2. Double-click **Start Clock.command**.
-3. The app will open in your default browser.
-
-### Running from Source
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Start the development server:
-   ```bash
-   npm run dev
-   ```
-
-## Building
-To create the standalone single-file version:
-```bash
-npm run build
-```
-The output will be in `dist/index.html`.
-
 ## Credits
 
 Created with **Google Antigravity**.
